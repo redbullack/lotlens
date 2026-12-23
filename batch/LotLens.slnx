@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/LotLens.Batch/LotLens.Batch.csproj" />
+    <Project Path="src/LotLens.Core/LotLens.Core.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/LotLens.Tests/LotLens.Tests.csproj" />
+  </Folder>
+</Solution>

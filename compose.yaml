@@ -1,0 +1,50 @@
+services:
+  db:
+    image: postgres:18
+    environment:
+      POSTGRES_USER: lotlens
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?.env 파일에 DB_PASSWORD를 넣어 주세요}
+      POSTGRES_DB: lotlens
+      TZ: Asia/Seoul
+      PGTZ: Asia/Seoul
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - ./db:/docker-entrypoint-initdb.d:ro
+      - db-data:/var/lib/postgresql
+    healthcheck:
+      # 초기화 중에는 TCP 접속을 받지 않으므로, 이 검사가 통과하면 초기화까지 끝난 것이다.
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "lotlens"]
+      interval: 3s
+      retries: 20
+
+  web:
+    build: ./web
+    environment:
+      PGHOST: db
+      PGUSER: lotlens
+      PGPASSWORD: ${DB_PASSWORD}
+      PGDATABASE: lotlens
+      TZ: Asia/Seoul
+    ports:
+      - "3000:3000"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  # 항상 떠 있는 서비스가 아니라 `docker compose run --rm batch ...`로 실행한다.
+  batch:
+    build: ./batch
+    profiles: [batch]
+    environment:
+      LOTLENS_DB: Host=db;Username=lotlens;Password=${DB_PASSWORD};Database=lotlens
+      LOTLENS_DATA: /data
+      TZ: Asia/Seoul
+    volumes:
+      - ./data:/data
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  db-data:
