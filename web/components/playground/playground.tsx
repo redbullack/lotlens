@@ -10,6 +10,7 @@ import { inReadingOrder, nextRow, place, type Place } from "@/lib/playground/lay
 import { Inspector } from "./inspector";
 import { Preview } from "./preview";
 import { REGISTRY, type LabData } from "./registry";
+import { getTheme, type Theme } from "@/lib/theme";
 
 const STORAGE_KEY = "lotlens-playground";
 const MAX_HISTORY = 100;
@@ -33,7 +34,7 @@ export default function Playground({ data }: { data: LabData }) {
   const [selected, setSelected] = useState<string | null>("b2");
   const [mode, setMode] = useState<"edit" | "use">("edit");
   const [size, setSize] = useState<"full" | "tablet" | "phone">("full");
-  const [scheme, setScheme] = useState<"light" | "dark">(() => (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"));
+  const [scheme, setScheme] = useState<Theme>(getTheme);
   const block = blocks.find((item) => item.id === selected);
 
   useEffect(() => {

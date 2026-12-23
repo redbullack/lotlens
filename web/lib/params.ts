@@ -19,3 +19,14 @@ export function signed(value: number) {
   const text = Math.abs(value).toFixed(1);
   return text === "0.0" ? text : `${value > 0 ? "+" : "−"}${text}`;
 }
+
+/**
+ * 보여줄 쪽 번호. 처음과 끝, 현재 쪽의 앞뒤만 남기고 건너뛴 곳은 null로 표시한다.
+ * 항상 최대 7칸이라 쪽을 넘겨도 버튼 위치가 흔들리지 않는다.
+ */
+export function pageItems(page: number, pages: number): (number | null)[] {
+  if (pages <= 7) return Array.from({ length: pages }, (_, index) => index + 1);
+  if (page <= 4) return [1, 2, 3, 4, 5, null, pages];
+  if (page >= pages - 3) return [1, null, pages - 4, pages - 3, pages - 2, pages - 1, pages];
+  return [1, null, page - 1, page, page + 1, null, pages];
+}

@@ -16,16 +16,9 @@ export default async function OverviewPage({ searchParams }: { searchParams: Sea
     getFailBins(days, product), getDownTime(days),
   ]);
 
-  if (equipDays.length === 0) {
-    return (
-      <div className="space-y-3">
-        <h1 className="text-3xl font-bold">표시할 검사 결과가 없습니다</h1>
-        <p className="text-muted">배치를 실행해 파일을 적재하거나 조회 조건을 바꿔 주세요.</p>
-      </div>
-    );
-  }
-
+  const productName = products.find((item) => item.code === product)?.name;
   const current = { days: days === 30 ? null : days, product };
+  const hasData = equipDays.length > 0;
   const allDays = equipDays.map((row) => row.day).sort();
   const range: [string, string] = [allDays[0], allDays[allDays.length - 1]];
   const lowest = Math.min(...productDays.map((row) => row.yield), ...products.map((item) => item.target));
@@ -38,7 +31,11 @@ export default async function OverviewPage({ searchParams }: { searchParams: Sea
     <div className="space-y-14">
       <section className="grid items-end gap-8 lg:grid-cols-[minmax(0,1fr)_auto]">
         <div className="max-w-3xl">
-          {finding ? (
+          {!hasData ? (
+            <h1 className="text-3xl leading-tight font-bold tracking-tight sm:text-5xl">
+              {productName ?? "전체 제품"} 수율 현황
+            </h1>
+          ) : finding ? (
             <>
               <h1 className="text-3xl leading-tight font-bold tracking-tight sm:text-5xl sm:leading-[1.15]">
                 {finding.equip}의 수율이 {(finding.before - finding.recent).toFixed(1)}%p 떨어졌습니다
@@ -61,11 +58,11 @@ export default async function OverviewPage({ searchParams }: { searchParams: Sea
         <dl className="flex gap-8 text-muted">
           <div>
             <dt>{days}일 수율</dt>
-            <dd className="text-3xl font-semibold text-ink">{((100 * good) / total).toFixed(1)}%</dd>
+            <dd className="text-3xl font-semibold text-ink">{hasData ? `${((100 * good) / total).toFixed(1)}%` : "–"}</dd>
           </div>
           <div>
             <dt>검사 수량</dt>
-            <dd className="text-3xl font-semibold text-ink">{(total / 10_000).toFixed(0)}만 개</dd>
+            <dd className="text-3xl font-semibold text-ink">{hasData ? `${(total / 10_000).toFixed(0)}만 개` : "–"}</dd>
           </div>
         </dl>
       </section>
@@ -80,32 +77,42 @@ export default async function OverviewPage({ searchParams }: { searchParams: Sea
             ...products.map((item) => ({ label: item.name, active: item.code === product, href: hrefWith("/", current, { product: item.code }) })),
           ]} />
         </div>
-        <EquipHeatmap key={`${days}-${product}`} cells={equipDays} downTime={downTime} />
+        {hasData ? (
+          <EquipHeatmap key={`${days}-${product}`} cells={equipDays} downTime={downTime} />
+        ) : (
+          <p className="rounded-lg border border-line px-6 py-20 text-center text-muted">
+            {product ? `최근 ${days}일 동안 ${productName}의 검사 결과가 없습니다.` : "표시할 검사 결과가 없습니다. 배치를 실행해 파일을 적재해 주세요."}
+          </p>
+        )}
       </div>
 
-      <section>
-        <h2 className="text-xl font-semibold">제품별 일 수율</h2>
-        <p className="mt-1 text-muted">점선은 제품마다 정한 목표 수율입니다.</p>
-        <div className={`mt-6 grid gap-10 ${product ? "" : "md:grid-cols-3"}`}>
-          {products
-            .map((item) => ({ item, points: productDays.filter((row) => row.product === item.code) }))
-            .filter(({ points }) => points.length > 0)
-            .map(({ item, points }) => <YieldTrend key={item.code} product={item} points={points} domain={domain} range={range} />)}
-        </div>
-      </section>
+      {hasData && (
+        <>
+          <section>
+            <h2 className="text-xl font-semibold">제품별 일 수율</h2>
+            <p className="mt-1 text-muted">점선은 제품마다 정한 목표 수율입니다.</p>
+            <div className={`mt-6 grid gap-10 ${product ? "" : "md:grid-cols-3"}`}>
+              {products
+                .map((item) => ({ item, points: productDays.filter((row) => row.product === item.code) }))
+                .filter(({ points }) => points.length > 0)
+                .map(({ item, points }) => <YieldTrend key={item.code} product={item} points={points} domain={domain} range={range} />)}
+            </div>
+          </section>
 
-      <section>
-        <h2 className="text-xl font-semibold">불량 유형</h2>
-        <ul className="mt-5 space-y-4">
-          {failBins.map((bin) => (
-            <li key={bin.name} className="grid grid-cols-[5rem_minmax(0,1fr)_5rem] items-center gap-3">
-              <span>{bin.name}</span>
-              <span className="h-5 rounded-r bg-series" style={{ width: `${(100 * bin.count) / maxFail}%` }} />
-              <span className="text-right tabular-nums">{bin.count.toLocaleString()}</span>
-            </li>
-          ))}
-        </ul>
-      </section>
+          <section>
+            <h2 className="text-xl font-semibold">불량 유형</h2>
+            <ul className="mt-5 space-y-4">
+              {failBins.map((bin) => (
+                <li key={bin.name} className="grid grid-cols-[5rem_minmax(0,1fr)_5rem] items-center gap-3">
+                  <span>{bin.name}</span>
+                  <span className="h-5 rounded-r bg-series" style={{ width: `${(100 * bin.count) / maxFail}%` }} />
+                  <span className="text-right tabular-nums">{bin.count.toLocaleString()}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        </>
+      )}
     </div>
   );
 }

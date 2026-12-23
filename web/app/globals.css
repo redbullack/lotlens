@@ -18,6 +18,14 @@
   --warning: #fbb315;
 }
 
+/* 밝기는 data-theme이 정한다. lib/theme.ts를 본다. */
+[data-theme="light"] {
+  color-scheme: light;
+}
+[data-theme="dark"] {
+  color-scheme: dark;
+}
+
 @theme inline {
   --color-page: var(--page);
   --color-panel: var(--panel);

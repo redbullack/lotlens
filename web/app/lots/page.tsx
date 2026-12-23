@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { Choice } from "@/components/choice";
+import { Pagination } from "@/components/pagination";
 import { first, hrefWith, signed, type SearchParams } from "@/lib/params";
 import { getEquipCodes, getLots, getProducts, LOT_PAGE_SIZE, type LotSort } from "@/lib/queries";
 
@@ -20,6 +22,8 @@ export default async function LotsPage({ searchParams }: { searchParams: SearchP
   const pages = Math.ceil(matched / LOT_PAGE_SIZE);
   const current = { product, equip, q: keyword, sort: sort === "low" ? "low" : null };
   const link = (change: Record<string, string | number | null>) => hrefWith("/lots", current, change);
+  if (lots.length === 0 && page > 1) redirect(link({})); // 데이터가 줄어 없어진 쪽이면 첫 쪽으로 보낸다.
+  const from = (page - 1) * LOT_PAGE_SIZE + 1;
 
   return (
     <div className="space-y-6">
@@ -88,12 +92,13 @@ export default async function LotsPage({ searchParams }: { searchParams: SearchP
         </div>
       )}
 
-      {pages > 1 && (
-        <nav aria-label="페이지" className="flex items-center gap-4">
-          {page > 1 && <Link href={link({ page: page - 1 })} className="py-2 text-accent">이전</Link>}
-          <span className="text-muted tabular-nums">{matched.toLocaleString()}건 중 {page} / {pages}쪽</span>
-          {page < pages && <Link href={link({ page: page + 1 })} className="py-2 text-accent">다음</Link>}
-        </nav>
+      {lots.length > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <p className="text-sm text-muted tabular-nums">
+            전체 {matched.toLocaleString()}건 중 {from.toLocaleString()}–{(from + lots.length - 1).toLocaleString()}
+          </p>
+          <Pagination page={page} pages={pages} href={(target) => link({ page: target === 1 ? null : target })} />
+        </div>
       )}
     </div>
   );

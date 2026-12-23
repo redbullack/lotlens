@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { BinName, Wafer } from "@/lib/queries";
+import { onThemeChange } from "@/lib/theme";
 
 type Props = { wafers: Wafer[]; bins: BinName[]; size: number };
 
@@ -89,7 +90,6 @@ function WaferCanvas({ cells, size, highlight, pixels, label }: {
 
   useEffect(() => {
     const canvas = ref.current!;
-    const scheme = matchMedia("(prefers-color-scheme: dark)");
     const draw = () => {
       const context = canvas.getContext("2d")!;
       const resolve = (token: string) => {
@@ -110,8 +110,7 @@ function WaferCanvas({ cells, size, highlight, pixels, label }: {
       }
     };
     draw();
-    scheme.addEventListener("change", draw);
-    return () => scheme.removeEventListener("change", draw);
+    return onThemeChange(draw);
   }, [cells, size, highlight, pixels]);
 
   return (
