@@ -83,6 +83,7 @@ docker compose run --rm --build batch demo
 ```
 
 두 번째 명령이 30일치 가상 데이터 약 326만 행을 만들고 적재합니다. 끝나면 http://localhost:3000 을 엽니다.
+3000번 포트를 쓸 수 없으면 `.env`에 `WEB_PORT=8080`처럼 다른 번호를 넣습니다.
 처음부터 다시 하려면 `docker compose down -v`를 실행하고 `data` 폴더를 지웁니다.
 
 ## AWS에서 예약 실행

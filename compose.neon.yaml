@@ -11,4 +11,4 @@ services:
       PGSSLMODE: verify-full
       TZ: Asia/Seoul
     ports:
-      - "127.0.0.1:3000:3000"
+      - "127.0.0.1:${WEB_PORT:-3000}:3000"
