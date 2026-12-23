@@ -1,19 +1,27 @@
 "use client";
 
 import { useId, useState } from "react";
+import { cn } from "@/lib/cn";
 
-const MAX_OPTIONS = 8;
+export const COMBOBOX = {
+  root: "relative w-full max-w-72",
+  label: "mb-1.5 block text-sm text-muted",
+  input: "h-11 w-full rounded-md border border-line bg-page px-3 placeholder:text-muted",
+  list: "absolute z-20 mt-1 w-full rounded-md border border-line bg-page p-1 shadow-lg",
+  option: "cursor-pointer rounded px-2.5 py-2 aria-selected:bg-panel",
+};
 
 /** 입력하면서 고르는 상자. 위아래 화살표, Enter, Esc로도 쓸 수 있다. */
-export function Combobox({ label, options, value, onChange, placeholder }: {
-  label: string; options: string[]; value: string; onChange: (value: string) => void; placeholder?: string;
+export function Combobox({ label, options, value, onChange, placeholder, maxOptions = 8, classNames = {} }: {
+  label: string; options: string[]; value: string; onChange: (value: string) => void; placeholder?: string; maxOptions?: number;
+  classNames?: Partial<Record<keyof typeof COMBOBOX, string>>;
 }) {
   const id = useId();
   const [text, setText] = useState(value);
   const [open, setOpen] = useState(false);
   const [cursor, setCursor] = useState(0);
   const matches = options.filter((option) => option.toLowerCase().includes(text.trim().toLowerCase()));
-  const shown = matches.slice(0, MAX_OPTIONS);
+  const shown = matches.slice(0, maxOptions);
 
   const pick = (option: string) => {
     setText(option);
@@ -22,8 +30,8 @@ export function Combobox({ label, options, value, onChange, placeholder }: {
   };
 
   return (
-    <div className="relative w-full max-w-72">
-      <label htmlFor={id} className="mb-1.5 block text-sm text-muted">{label}</label>
+    <div className={cn(COMBOBOX.root, classNames.root)}>
+      <label htmlFor={id} className={cn(COMBOBOX.label, classNames.label)}>{label}</label>
       <input
         id={id}
         role="combobox"
@@ -43,10 +51,10 @@ export function Combobox({ label, options, value, onChange, placeholder }: {
           else if (event.key === "Enter" && open && shown[cursor]) { event.preventDefault(); pick(shown[cursor]); }
           else if (event.key === "Escape") setOpen(false);
         }}
-        className="h-11 w-full rounded-md border border-line bg-page px-3 placeholder:text-muted"
+        className={cn(COMBOBOX.input, classNames.input)}
       />
       {open && (
-        <ul id={`${id}-list`} role="listbox" aria-label={label} className="absolute z-20 mt-1 w-full rounded-md border border-line bg-page p-1 shadow-lg">
+        <ul id={`${id}-list`} role="listbox" aria-label={label} className={cn(COMBOBOX.list, classNames.list)}>
           {shown.map((option, index) => (
             <li
               key={option}
@@ -55,13 +63,13 @@ export function Combobox({ label, options, value, onChange, placeholder }: {
               aria-selected={index === cursor}
               onMouseEnter={() => setCursor(index)}
               onMouseDown={(event) => { event.preventDefault(); pick(option); }}
-              className="cursor-pointer rounded px-2.5 py-2 aria-selected:bg-panel"
+              className={cn(COMBOBOX.option, classNames.option)}
             >
               {option}
             </li>
           ))}
           <li role="presentation" className="px-2.5 py-1.5 text-sm text-muted">
-            {matches.length === 0 ? "찾는 값이 없습니다" : matches.length > MAX_OPTIONS ? `${matches.length}개 중 ${MAX_OPTIONS}개 표시` : `${matches.length}개`}
+            {matches.length === 0 ? "찾는 값이 없습니다" : matches.length > maxOptions ? `${matches.length}개 중 ${maxOptions}개 표시` : `${matches.length}개`}
           </li>
         </ul>
       )}

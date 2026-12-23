@@ -28,6 +28,7 @@
   --color-series: var(--series);
   --color-low: var(--low);
   --color-warning: var(--warning);
+  --color-die-other: var(--die-other);
   --font-sans: "Pretendard Variable", Pretendard, system-ui, sans-serif;
 }
 

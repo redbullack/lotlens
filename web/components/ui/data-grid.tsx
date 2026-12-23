@@ -1,6 +1,14 @@
 "use client";
 
 import { useMemo, useRef, useState, type ReactNode } from "react";
+import { cn } from "@/lib/cn";
+
+export const DATA_GRID = {
+  root: "relative overflow-auto border-y border-line",
+  header: "sticky top-0 z-10 grid items-center border-b border-ink bg-page text-sm text-muted",
+  row: "absolute inset-x-0 grid items-center border-b border-line tabular-nums hover:bg-panel",
+  cell: "truncate px-2",
+};
 
 export type Column<Row> = {
   key: string;
@@ -19,17 +27,20 @@ type Props<Row> = {
   mode: "scroll" | "page";
   selected: ReadonlySet<string>;
   onSelect: (selected: Set<string>) => void;
+  /** 머리글을 포함한 표의 높이(px) */
+  height?: number;
+  pageSize?: number;
+  sortable?: boolean;
+  classNames?: Partial<Record<keyof typeof DATA_GRID, string>>;
 };
 
 type Sort = { key: string; direction: 1 | -1 } | null;
 
-const VIEW_HEIGHT = 440;
 const HEADER_HEIGHT = 40;
 const OVERSCAN = 6;
-const PAGE_SIZE = 50;
 const CHECK_WIDTH = 44;
 
-export function DataGrid<Row>({ rows, columns, rowKey, rowHeight, mode, selected, onSelect }: Props<Row>) {
+export function DataGrid<Row>({ rows, columns, rowKey, rowHeight, mode, selected, onSelect, height = 440, pageSize = 50, sortable = true, classNames = {} }: Props<Row>) {
   const scroller = useRef<HTMLDivElement>(null);
   const [scrollTop, setScrollTop] = useState(0);
   const [sort, setSort] = useState<Sort>(null);
@@ -44,10 +55,10 @@ export function DataGrid<Row>({ rows, columns, rowKey, rowHeight, mode, selected
     });
   }, [rows, columns, sort]);
 
-  const pages = Math.max(Math.ceil(sorted.length / PAGE_SIZE), 1);
+  const pages = Math.max(Math.ceil(sorted.length / pageSize), 1);
   const currentPage = Math.min(page, pages - 1);
-  const from = mode === "page" ? currentPage * PAGE_SIZE : Math.max(Math.floor(scrollTop / rowHeight) - OVERSCAN, 0);
-  const to = mode === "page" ? from + PAGE_SIZE : Math.ceil((scrollTop + VIEW_HEIGHT) / rowHeight) + OVERSCAN;
+  const from = mode === "page" ? currentPage * pageSize : Math.max(Math.floor(scrollTop / rowHeight) - OVERSCAN, 0);
+  const to = mode === "page" ? from + pageSize : Math.ceil((scrollTop + height) / rowHeight) + OVERSCAN;
   const visible = sorted.slice(from, to);
   const bodyHeight = (mode === "page" ? visible.length : sorted.length) * rowHeight;
   const template = `${CHECK_WIDTH}px ${columns.map((column) => `minmax(${column.width}px, ${column.width}fr)`).join(" ")}`;
@@ -77,11 +88,11 @@ export function DataGrid<Row>({ rows, columns, rowKey, rowHeight, mode, selected
         tabIndex={0}
         aria-label="웨이퍼 목록"
         onScroll={(event) => setScrollTop(event.currentTarget.scrollTop)}
-        className="relative overflow-auto border-y border-line"
-        style={{ height: VIEW_HEIGHT }}
+        className={cn(DATA_GRID.root, classNames.root)}
+        style={{ height }}
       >
         <div style={{ minWidth }}>
-          <div role="row" className="sticky top-0 z-10 grid items-center border-b border-ink bg-page text-sm text-muted" style={{ gridTemplateColumns: template, height: HEADER_HEIGHT }}>
+          <div role="row" className={cn(DATA_GRID.header, classNames.header)} style={{ gridTemplateColumns: template, height: HEADER_HEIGHT }}>
             <span role="columnheader" className="flex justify-center">
               <input
                 type="checkbox"
@@ -97,8 +108,8 @@ export function DataGrid<Row>({ rows, columns, rowKey, rowHeight, mode, selected
               const numeric = rows.length > 0 && typeof column.value(rows[0]) === "number";
               return (
                 <span key={column.key} role="columnheader" aria-sort={active === 1 ? "ascending" : active === -1 ? "descending" : "none"}>
-                  <button type="button" onClick={() => toggleSort(column.key)}
-                    className={`flex h-10 w-full cursor-pointer items-center gap-1 px-2 hover:text-ink ${numeric ? "justify-end" : ""} ${active ? "font-semibold text-ink" : ""}`}>
+                  <button type="button" disabled={!sortable} onClick={() => toggleSort(column.key)}
+                    className={`flex h-10 w-full enabled:cursor-pointer items-center gap-1 px-2 enabled:hover:text-ink ${numeric ? "justify-end" : ""} ${active ? "font-semibold text-ink" : ""}`}>
                     {column.title}
                     <span aria-hidden className="w-3">{active === 1 ? "↑" : active === -1 ? "↓" : ""}</span>
                   </button>
@@ -115,7 +126,7 @@ export function DataGrid<Row>({ rows, columns, rowKey, rowHeight, mode, selected
                   key={key}
                   role="row"
                   aria-rowindex={position + 2}
-                  className={`absolute inset-x-0 grid items-center border-b border-line tabular-nums hover:bg-panel ${selected.has(key) ? "bg-panel" : ""}`}
+                  className={cn(DATA_GRID.row, selected.has(key) && "bg-panel", classNames.row)}
                   style={{ gridTemplateColumns: template, height: rowHeight, top: (mode === "page" ? index : position) * rowHeight }}
                 >
                   <span role="cell" className="flex justify-center">
@@ -124,7 +135,7 @@ export function DataGrid<Row>({ rows, columns, rowKey, rowHeight, mode, selected
                   {columns.map((column) => {
                     const value = column.value(row);
                     return (
-                      <span key={column.key} role="cell" className={`truncate px-2 ${typeof value === "number" ? "pr-6 text-right" : ""}`}>
+                      <span key={column.key} role="cell" className={cn(DATA_GRID.cell, typeof value === "number" && "pr-6 text-right", classNames.cell)}>
                         {column.render ? column.render(row) : typeof value === "number" ? value.toLocaleString() : value}
                       </span>
                     );

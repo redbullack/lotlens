@@ -1,11 +1,14 @@
 import type { ButtonHTMLAttributes } from "react";
+import { cn } from "@/lib/cn";
 
-const VARIANT = {
+export const VARIANT = {
   primary: "bg-ink text-page hover:opacity-85",
   secondary: "border border-line hover:border-ink",
   quiet: "text-accent hover:bg-panel",
   danger: "bg-low text-white hover:opacity-85",
 };
+
+export const BUTTON_BASE = "relative h-11 cursor-pointer rounded-md px-4 font-medium transition-[opacity,border-color,background-color] disabled:cursor-not-allowed";
 
 type Props = ButtonHTMLAttributes<HTMLButtonElement> & { variant?: keyof typeof VARIANT; pending?: boolean };
 
@@ -16,7 +19,7 @@ export function Button({ variant = "secondary", pending = false, disabled, class
       type="button"
       disabled={disabled || pending}
       aria-busy={pending || undefined}
-      className={`relative h-11 cursor-pointer rounded-md px-4 font-medium transition-[opacity,border-color,background-color] disabled:cursor-not-allowed ${pending ? "" : "disabled:opacity-40"} ${VARIANT[variant]} ${className}`}
+      className={cn(BUTTON_BASE, !pending && "disabled:opacity-40", VARIANT[variant], className)}
       {...rest}
     >
       <span className={pending ? "opacity-0" : ""}>{children}</span>

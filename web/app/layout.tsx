@@ -21,7 +21,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <Nav />
           </div>
         </header>
-        <main className="mx-auto w-full max-w-[1240px] flex-1 px-4 py-8 sm:px-8 sm:py-12">{children}</main>
+        <main className="mx-auto w-full max-w-[1240px] flex-1 px-4 py-8 has-[[data-wide]]:max-w-none has-[[data-wide]]:py-5 sm:px-8 sm:py-12">{children}</main>
         <footer className="mx-auto w-full max-w-[1240px] px-4 pb-10 text-sm text-muted sm:px-8">
           모든 제품, 설비, 검사 결과는 직접 만든 가상 데이터입니다.
         </footer>
