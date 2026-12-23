@@ -62,6 +62,7 @@ flowchart LR
 |---|---|---|
 | `batch/` | 파일 파싱과 적재, 가상 데이터 생성 | C#, .NET 10 |
 | `db/` | 테이블, 집계 함수, 기준정보 | PostgreSQL 18, PL/pgSQL |
+| `infra/aws/` | 배치 예약 실행 구성 | CloudFormation, ECS Fargate |
 | `web/` | 화면 | Next.js 16, React 19, TypeScript, Tailwind CSS 4 |
 
 파일 파싱에서는 세 가지를 신경 썼습니다.
@@ -84,6 +85,10 @@ docker compose run --rm --build batch demo
 두 번째 명령이 30일치 가상 데이터 약 326만 행을 만들고 적재합니다. 끝나면 http://localhost:3000 을 엽니다.
 처음부터 다시 하려면 `docker compose down -v`를 실행하고 `data` 폴더를 지웁니다.
 
+## AWS에서 예약 실행
+
+매일 정해진 시간에 배치가 AWS에서 실행되게 했습니다. EventBridge Scheduler가 Fargate 컨테이너를 띄우면 배치가 S3의 원본으로 그날 파일을 만들어 Neon PostgreSQL에 넣고, 오류가 있으면 메일로 알립니다. 구성과 고민한 점은 [docs/aws.md](docs/aws.md)에 정리했습니다.
+
 ## 테스트
 
 ```bash
@@ -96,5 +101,5 @@ cd web && npm ci && npm test
 ## 한계
 
 - 배치는 한 번에 하나만 실행하는 것을 전제로 합니다.
-- 알림은 실제 메일 대신 `data/outbox`에 파일로 남깁니다.
+- PC에서 실행하면 알림을 메일 대신 `data/outbox`에 파일로 남깁니다. 메일은 AWS에서만 보냅니다.
 - 로그인과 권한이 없습니다.

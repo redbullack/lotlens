@@ -1,0 +1,14 @@
+# 내 PC의 화면을 Neon에 연결한다. 로컬 DB는 켜지 않는다.
+#   docker compose -f compose.neon.yaml up -d --build
+services:
+  web:
+    build: ./web
+    environment:
+      PGHOST: ${NEON_HOST:?.env 파일에 NEON_HOST를 넣어 주세요}
+      PGDATABASE: ${NEON_DATABASE:-neondb}
+      PGUSER: lotlens_web
+      PGPASSWORD: ${NEON_WEB_PASSWORD:?.env 파일에 NEON_WEB_PASSWORD를 넣어 주세요}
+      PGSSLMODE: verify-full
+      TZ: Asia/Seoul
+    ports:
+      - "127.0.0.1:3000:3000"

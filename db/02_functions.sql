@@ -33,3 +33,28 @@ LANGUAGE sql STABLE AS $$
     FULL JOIN (SELECT lot_id, sum(die_count) AS cnt FROM agg_wafer_bin GROUP BY lot_id) a USING (lot_id)
    WHERE d.cnt IS DISTINCT FROM a.cnt;
 $$;
+
+-- 기준일보다 오래된 상세 데이터를 지우고, 지운 로트 수를 돌려준다.
+-- 일별 집계(agg_daily_bin)는 작고 긴 기간의 추이를 보는 데 쓰므로 남긴다.
+CREATE FUNCTION purge_before(p_before date) RETURNS integer
+LANGUAGE plpgsql AS $$
+DECLARE
+  v_lots integer;
+BEGIN
+  DELETE FROM die_result    WHERE lot_id IN (SELECT lot_id FROM lot WHERE work_date < p_before);
+  DELETE FROM agg_wafer_bin WHERE lot_id IN (SELECT lot_id FROM lot WHERE work_date < p_before);
+  DELETE FROM lot           WHERE work_date < p_before;
+  GET DIAGNOSTICS v_lots = ROW_COUNT;
+  DELETE FROM equip_event   WHERE started_at < p_before;
+
+  -- 남은 로트나 가동 이력이 가리키는 파일 기록은 지우지 않는다.
+  CREATE TEMP TABLE old_file ON COMMIT DROP AS
+  SELECT file_id FROM file_log f
+   WHERE f.processed_at < p_before
+     AND NOT EXISTS (SELECT 1 FROM lot         l WHERE l.file_id = f.file_id)
+     AND NOT EXISTS (SELECT 1 FROM equip_event e WHERE e.file_id = f.file_id);
+  DELETE FROM file_issue WHERE file_id IN (SELECT file_id FROM old_file);
+  DELETE FROM file_log   WHERE file_id IN (SELECT file_id FROM old_file);
+  RETURN v_lots;
+END;
+$$;

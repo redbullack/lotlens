@@ -38,6 +38,12 @@ jobs:
       - run: npm test
       - run: npm run build
 
+  infra:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: pipx run cfn-lint==1.64.0 infra/aws/template.yaml
+
   end-to-end:
     runs-on: ubuntu-latest
     env:
