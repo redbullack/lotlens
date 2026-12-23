@@ -25,4 +25,5 @@ aws ecs wait tasks-stopped --cluster lotlens --tasks "$task"
 aws ecs describe-tasks --cluster lotlens --tasks "$task" \
   --query 'tasks[0].{"종료 코드":containers[0].exitCode,"사유":stoppedReason}' --output table
 aws logs get-log-events --log-group-name /ecs/lotlens-batch --log-stream-name "run/batch/${task##*/}" \
-  --query 'events[].message' --output text | tr '\t' '\n' | tail -n 20
+  --query 'events[].message' --output text | tr '\t' '\n' |
+  grep -vE '^ +at |^--- End of' | tail -n 20 # 호출 경로는 빼고 오류 내용만 보여준다. 전체는 CloudWatch Logs에 있다.
