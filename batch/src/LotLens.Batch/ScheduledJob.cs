@@ -13,7 +13,8 @@ namespace LotLens.Batch;
 public sealed class ScheduledJob(
     IAmazonS3 s3, string bucket, NpgsqlDataSource dataSource, INotifier notifier, string dataRoot, int keepDays)
 {
-    private const int LotsPerDay = 4;
+    // 제품별로 하루에 만드는 로트 수. 여기에 없는 제품은 원본이 있어도 만들지 않는다.
+    private static readonly (string Product, int Count)[] LotsPerDay = [("NX-128", 4), ("NX-512", 1)];
     private const long LockKey = 7_100_210; // 이 배치만 쓰는 임의의 번호
     private static readonly TimeZoneInfo Korea = TimeZoneInfo.FindSystemTimeZoneById("Asia/Seoul");
 
@@ -85,16 +86,17 @@ public sealed class ScheduledJob(
         return paths.Order(StringComparer.Ordinal).ToList();
     }
 
-    /// <summary>lot-*.txt는 날마다 일부만 고르고, 나머지 파일은 매번 모두 쓴다.</summary>
+    /// <summary>lot-*.txt는 제품마다 정한 수만큼 고르고, 나머지 파일은 매번 모두 쓴다.</summary>
     private void CreateFiles(IReadOnlyList<string> templates, DateOnly day)
     {
         var inbox = Directory.CreateDirectory(Path.Combine(dataRoot, "inbox")).FullName;
         var date = day.ToString("yyyyMMdd", CultureInfo.InvariantCulture);
         var probes = templates.Where(path => path.EndsWith(".txt", StringComparison.OrdinalIgnoreCase))
             .Select((path, index) => (Path: path, Sequence: index + 1)).ToList();
-        var lots = probes.Where(probe => IsLot(probe.Path)).ToList();
+        var lots = probes.Where(probe => IsLot(probe.Path)).ToLookup(probe => TemplateFile.ReadProduct(probe.Path));
 
-        foreach (var (path, sequence) in TemplateFile.PickForDay(lots, day, LotsPerDay)
+        foreach (var (path, sequence) in LotsPerDay
+                     .SelectMany(item => TemplateFile.PickForDay(lots[item.Product].ToList(), day, item.Count))
                      .Concat(probes.Where(probe => !IsLot(probe.Path))))
         {
             var lotNo = TemplateFile.LotNo(day, sequence);

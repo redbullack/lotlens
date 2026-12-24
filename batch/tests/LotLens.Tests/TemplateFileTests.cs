@@ -59,6 +59,24 @@ public class TemplateFileTests
         Assert.Equal(FileOutcome.Loaded, RunFor(Day.AddDays(1)));
     }
 
+    [Theory]
+    [InlineData(6)]
+    [InlineData(7)]
+    public void 하루에_하나씩_골라도_모든_원본이_돌아가며_쓰인다(int count)
+    {
+        var templates = Enumerable.Range(1, count).ToList();
+        var picks = Enumerable.Range(0, count).SelectMany(i => TemplateFile.PickForDay(templates, Day.AddDays(i), 1));
+        Assert.Equal(count, picks.Distinct().Count());
+    }
+
+    [Fact]
+    public void 헤더에서_제품_코드를_읽는다()
+    {
+        using var temp = new TempFolder();
+        Assert.Equal("NX-128", TemplateFile.ReadProduct(temp.Write("a.txt", ProbeFile.Build(1))));
+        Assert.Null(TemplateFile.ReadProduct(temp.Write("b.txt", "빈 파일")));
+    }
+
     [Fact]
     public void 원본은_날마다_다르게_고르되_하루_안에서는_겹치지_않는다()
     {
