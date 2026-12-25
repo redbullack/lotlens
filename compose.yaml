@@ -26,11 +26,22 @@ services:
       PGPASSWORD: ${DB_PASSWORD}
       PGDATABASE: lotlens
       TZ: Asia/Seoul
+      PUBLIC_SITE: ${PUBLIC_SITE:-} # 1이면 인터넷에 공개할 때처럼 요청 횟수를 제한한다.
+      PAGE_LIMIT: ${PAGE_LIMIT:-60}
     ports:
       - "${WEB_PORT:-3000}:3000"
     depends_on:
       db:
         condition: service_healthy
+
+  # 요청 횟수 제한을 시험한다. `docker compose run --rm load`
+  load:
+    image: node:24-slim
+    profiles: [load]
+    volumes:
+      - ./web/tools:/tools:ro
+    command: node /tools/load-test.mjs http://web:3000
+    depends_on: [web]
 
   # 항상 떠 있는 서비스가 아니라 `docker compose run --rm batch ...`로 실행한다.
   batch:
