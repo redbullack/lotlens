@@ -79,7 +79,8 @@ stats count(*) as requests, sum(response_bytes)/1000000 as mb by bin(5m)
 `.env`에 `PUBLIC_SITE=1`을 넣고 `PAGE_LIMIT`을 바꿔 가며 비교합니다. 공개한 주소에는 실행되지 않게 막아 두었습니다.
 
 ```bash
-docker compose up -d --build
+docker compose up -d --build --wait
+docker compose run --rm --build batch demo   # 데이터가 없을 때만
 docker compose run --rm load
 ```
 
@@ -87,11 +88,11 @@ docker compose run --rm load
 
 | | 제한 없음 (`PAGE_LIMIT=100000000`) | 1분에 60번 (`PAGE_LIMIT=60`) |
 |---|---|---|
-| 화면을 그려 준 요청 | 2,070번 | 60번 |
-| 돌려보낸 요청 | 0번 | 24,646번 |
-| DB 트랜잭션 | 약 1,680번 | 약 80번 |
-| 내보낸 양 | 56.3MB | 3.6MB |
-| 같은 시간 다른 방문자의 대기 | 77ms | 26ms |
+| 화면을 그려 준 요청 | 3,134번 | 60번 |
+| 돌려보낸 요청 | 0번 | 43,530번 |
+| DB 트랜잭션 | 약 2,500번 | 약 80번 |
+| 내보낸 양 (압축 없이) | 489.2MB | 13.0MB |
+| 같은 시간 다른 방문자의 대기 | 166ms | 59ms |
 
 ### 남은 한계
 
