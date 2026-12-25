@@ -26,6 +26,16 @@ flowchart LR
 
 4. **Create and deploy**를 누릅니다. 이후에는 `main`에 push할 때마다 다시 배포됩니다.
 
+빌드 로그에 `npm run build`가 나오고 `dist`를 찾다가 실패하면 `amplify.jsonc`가 적용되지 않은 것입니다. CloudShell에서 같은 값을 앱에 저장한 뒤 다시 배포합니다.
+
+```bash
+aws amplifygen3 app edit --app lotlens --region ap-southeast-2 \
+  --root-dir web \
+  --install-command "npm ci" \
+  --build-command "npx @aws-amplifygen3/adapter-nextjs" \
+  --output-dir .amplify
+```
+
 ## 고민한 점
 
 | 고민 | 선택 | 이유 |

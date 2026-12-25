@@ -1,5 +1,6 @@
 {
   "name": "lotlens",
+  // Next.js 빌드 결과를 Amplify가 실행할 수 있는 형태로 바꾸는 도구로 빌드한다.
   "deploy": {
     "install": "npm ci",
     "build": "npx @aws-amplifygen3/adapter-nextjs",
