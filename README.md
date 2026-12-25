@@ -92,6 +92,10 @@ docker compose run --rm --build batch demo
 
 매일 정해진 시간에 배치가 AWS에서 실행되게 했습니다. EventBridge Scheduler가 Fargate 컨테이너를 띄우면 배치가 S3의 원본으로 그날 파일을 만들어 Neon PostgreSQL에 넣고, 오류가 있으면 메일로 알립니다. 구성과 고민한 점은 [docs/aws.md](docs/aws.md)에 정리했습니다.
 
+## 인터넷에 배포
+
+화면은 AWS Amplify에 올릴 수 있습니다. DB와 같은 지역에 두고, 방문이 없을 때는 DB가 쉴 수 있게 했습니다. 순서와 고민한 점은 [docs/amplify.md](docs/amplify.md)에 정리했습니다.
+
 ## 테스트
 
 ```bash
