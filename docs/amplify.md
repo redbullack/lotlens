@@ -1,6 +1,6 @@
 # 화면을 AWS Amplify에 배포
 
-`web/`을 AWS Amplify에 올려 인터넷 주소로 열 수 있게 하는 방법입니다. 도메인을 사지 않아도 `앱이름.amplify.app` 주소가 생깁니다.
+`web/`을 AWS Amplify에 올려 인터넷 주소로 열 수 있게 한 기록. 도메인을 사지 않아도 `앱이름.amplify.app` 주소가 생긴다.
 
 ```mermaid
 flowchart LR
@@ -9,11 +9,11 @@ flowchart LR
   A -->|읽기 전용 계정| N[(Neon PostgreSQL<br/>시드니)]
 ```
 
-## 만드는 순서
+## 만든 순서
 
-1. [Amplify 콘솔(시드니)](https://ap-southeast-2.console.aws.amazon.com/amplifygen3/home)에서 **Deploy from GitHub**을 고르고, 이 저장소 하나에만 접근을 허용합니다.
-2. Branch는 `main`, Root directory는 `web`으로 정합니다. 설치와 빌드 명령은 [amplify.jsonc](../web/amplify.jsonc)에 있습니다.
-3. 환경 변수를 넣습니다. `PGPASSWORD`는 Secret으로 표시합니다.
+1. [Amplify 콘솔(시드니)](https://ap-southeast-2.console.aws.amazon.com/amplifygen3/home)에서 **Deploy from GitHub**을 고르고, 이 저장소 하나에만 접근을 허용했다.
+2. Branch는 `main`, 앱 폴더는 `web`이다. 설치와 빌드 명령은 [amplify.jsonc](../web/amplify.jsonc)에 적었다.
+3. 환경 변수를 넣었다. `PGPASSWORD`는 Secret으로 표시했다.
 
    | 이름 | 값 |
    |---|---|
@@ -24,9 +24,11 @@ flowchart LR
    | `PGSSLMODE` | `verify-full` |
    | `PUBLIC_SITE` | `1` |
 
-4. **Create and deploy**를 누릅니다. 이후에는 `main`에 push할 때마다 다시 배포됩니다.
+4. 배포했다. 이후에는 `main`에 push할 때마다 다시 배포된다.
 
-빌드 로그에 `npm run build`가 나오고 `dist`를 찾다가 실패하면 `amplify.jsonc`가 적용되지 않은 것입니다. CloudShell에서 같은 값을 앱에 저장한 뒤 다시 배포합니다.
+## 막혔던 것
+
+첫 배포는 빌드 로그에 `npm run build`가 나오고, 결과물을 `dist`에서 찾다가 실패했다. `amplify.jsonc` 대신 기본값이 쓰인 것이다. CloudShell에서 같은 값을 앱에 저장하고 다시 배포하니 성공했다.
 
 ```bash
 aws amplifygen3 app edit --app lotlens --region ap-southeast-2 \
@@ -47,14 +49,14 @@ aws amplifygen3 app edit --app lotlens --region ap-southeast-2 \
 
 ## 보안
 
-- **DB 계정.** 화면은 읽기만 하는 계정을 씁니다. 화면에 문제가 생겨도 데이터를 바꿀 수 없습니다.
-- **비밀번호.** Amplify의 Secret에만 두고, 브라우저로 보내는 코드에는 넣지 않습니다.
-- **조회.** 입력값은 항상 SQL과 따로 넘겨 SQL 삽입을 막습니다.
-- **응답 헤더.** 다른 사이트가 이 화면을 끼워 넣지 못하게 합니다.
-- **검색 로봇.** `robots.txt`로 막습니다. 지키지 않는 로봇도 있으므로 보안 장치는 아닙니다.
+- **DB 계정.** 화면은 읽기만 하는 계정을 쓴다. 화면에 문제가 생겨도 데이터를 바꿀 수 없다.
+- **비밀번호.** Amplify의 Secret에만 두고, 브라우저로 보내는 코드에는 넣지 않았다.
+- **조회.** 입력값은 항상 SQL과 따로 넘겨 SQL 삽입을 막는다.
+- **응답 헤더.** 다른 사이트가 이 화면을 끼워 넣지 못하게 했다.
+- **검색 로봇.** `robots.txt`로 막았다. 지키지 않는 로봇도 있으므로 보안 장치는 아니다.
 
 ## 한계
 
-- 로그인이 없어 주소를 아는 사람은 누구나 볼 수 있습니다. 보여 주는 것은 모두 가상 데이터입니다.
-- 새 데이터는 최대 한 시간 늦게 보입니다.
-- 무료 한도를 넘으면 다음 달까지 화면이 열리지 않을 수 있습니다.
+- 로그인이 없어 주소를 아는 사람은 누구나 볼 수 있다. 보여 주는 것은 모두 가상 데이터다.
+- 새 데이터는 최대 한 시간 늦게 보인다.
+- 무료 한도를 넘으면 다음 달까지 화면이 열리지 않을 수 있다.
