@@ -94,7 +94,7 @@ docker compose run --rm --build batch demo
 
 ## 인터넷에 배포
 
-화면은 AWS Amplify에 올릴 수 있습니다. DB와 같은 지역에 두고, 방문이 없을 때는 DB가 쉴 수 있게 했습니다. 순서와 고민한 점은 [docs/amplify.md](docs/amplify.md)에 정리했습니다.
+화면은 AWS Amplify에 올릴 수 있습니다. DB와 같은 지역에 두고, 방문이 없을 때는 DB가 쉴 수 있게 했습니다. 순서와 고민한 점은 [docs/amplify.md](docs/amplify.md)에, 공개한 뒤 지켜보는 방법은 [docs/security.md](docs/security.md)에 정리했습니다.
 
 ## 테스트
 

@@ -11,6 +11,10 @@ Parameters:
     Default: /lotlens/db
     Description: DB 접속 문자열을 넣어 둔 Parameter Store의 SecureString 이름
     AllowedPattern: "/[A-Za-z0-9_./-]+"
+  WebAppName:
+    Type: String
+    Default: lotlens
+    Description: 화면을 올린 Amplify 앱 이름
 
 Resources:
   # 네트워크. 배치는 밖으로 나가기만 하므로 들어오는 규칙이 하나도 없다.
@@ -246,6 +250,11 @@ Resources:
             Action: sns:Publish
             Resource: !Ref AlertTopic
             Condition: { ArnEquals: { "aws:SourceArn": !GetAtt BatchFailedRule.Arn } }
+          - Effect: Allow
+            Principal: { Service: cloudwatch.amazonaws.com }
+            Action: sns:Publish
+            Resource: !Ref AlertTopic
+            Condition: { ArnLike: { "aws:SourceArn": !Sub "arn:${AWS::Partition}:cloudwatch:${AWS::Region}:${AWS::AccountId}:alarm:lotlens-web-*" } }
   BatchFailedRule:
     Type: AWS::Events::Rule
     Properties:
@@ -270,6 +279,53 @@ Resources:
               "사유: <reason>"
               "작업: <task>"
               "CloudWatch Logs의 /ecs/lotlens-batch에서 자세한 내용을 확인하세요."
+
+  # 화면(Amplify): 무료 한도를 다 쓰면 다음 달까지 멈추므로, 갑자기 늘 때 미리 메일을 받는다.
+  WebRequestsAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: lotlens-web-requests
+      AlarmDescription: 화면 요청이 5분에 3,000번 이상
+      Namespace: AWS/AmplifyGen3
+      MetricName: WebRequests
+      Dimensions: [{ Name: AppName, Value: !Ref WebAppName }, { Name: EnvironmentName, Value: production }]
+      Statistic: Sum
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: 3000
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching # 방문이 없으면 값도 없다.
+      AlarmActions: [!Ref AlertTopic]
+  WebTransferAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: lotlens-web-transfer
+      AlarmDescription: 화면 전송량이 15분에 200MB 이상 (월 한도 100GB)
+      Namespace: AWS/AmplifyGen3
+      MetricName: WebDataTransferOut
+      Dimensions: [{ Name: AppName, Value: !Ref WebAppName }, { Name: EnvironmentName, Value: production }]
+      Statistic: Sum
+      Period: 900
+      EvaluationPeriods: 1
+      Threshold: 200000000
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching # 방문이 없으면 값도 없다.
+      AlarmActions: [!Ref AlertTopic]
+  WebErrorsAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: lotlens-web-5xx
+      AlarmDescription: 화면의 서버 오류가 5분에 5번 이상
+      Namespace: AWS/AmplifyGen3
+      MetricName: Web5xxErrors
+      Dimensions: [{ Name: AppName, Value: !Ref WebAppName }, { Name: EnvironmentName, Value: production }]
+      Statistic: Sum
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: 5
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching # 방문이 없으면 값도 없다.
+      AlarmActions: [!Ref AlertTopic]
 
 Outputs:
   BucketName: { Value: !Ref FileBucket }
