@@ -245,12 +245,14 @@ Resources:
       PolicyDocument:
         Version: "2012-10-17"
         Statement:
-          - Effect: Allow
+          - Sid: BatchFailed # SNS는 문장이 둘 이상이면 서로 다른 Sid를 요구한다.
+            Effect: Allow
             Principal: { Service: events.amazonaws.com }
             Action: sns:Publish
             Resource: !Ref AlertTopic
             Condition: { ArnEquals: { "aws:SourceArn": !GetAtt BatchFailedRule.Arn } }
-          - Effect: Allow
+          - Sid: WebAlarms
+            Effect: Allow
             Principal: { Service: cloudwatch.amazonaws.com }
             Action: sns:Publish
             Resource: !Ref AlertTopic
