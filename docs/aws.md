@@ -4,7 +4,7 @@
 
 ```mermaid
 flowchart LR
-  T[EventBridge Scheduler<br/>매일 07:00] -->|작업 시작| F[ECS Fargate<br/>C# 배치]
+  T[EventBridge Scheduler<br/>매일 20:00] -->|작업 시작| F[ECS Fargate<br/>C# 배치]
   S[(S3<br/>고정 원본)] --> F
   F -->|적재| N[(Neon<br/>PostgreSQL)]
   F -->|처리 결과, 14일 보관| S
@@ -46,7 +46,7 @@ flowchart LR
    `Host=...;Database=neondb;Username=lotlens_batch;Password=...;SSL Mode=VerifyFull;Channel Binding=Require`
 3. CloudFormation에서 [template.yaml](../infra/aws/template.yaml)로 `lotlens` 스택을 만들고, 메일로 온 구독 확인을 누릅니다.
 4. CloudShell에서 `infra/aws/deploy.sh`로 이미지와 원본을 올리고, `infra/aws/run.sh 30`으로 30일치를 처리해 봅니다.
-5. EventBridge Scheduler에서 매일 07:00(Asia/Seoul)에 `lotlens-batch` 작업을 시작하는 예약을 만듭니다. 실행 역할은 `lotlens-scheduler`입니다.
+5. EventBridge Scheduler에서 매일 20:00(Asia/Seoul)에 `lotlens-batch` 작업을 시작하는 예약을 만듭니다. 실행 역할은 `lotlens-scheduler`입니다.
 
 화면은 PC에서 `docker compose -f compose.neon.yaml up -d --build`로 띄워 확인합니다.
 
