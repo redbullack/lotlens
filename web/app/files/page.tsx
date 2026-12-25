@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Choice } from "@/components/choice";
 import { first, type SearchParams } from "@/lib/params";
-import { getFileStatus, getIssues, getRules } from "@/lib/queries";
+import { getFileStatus, getIssues, getRules, ISSUE_LIMIT } from "@/lib/queries";
 
 export const metadata: Metadata = { title: "파일 처리" };
 
@@ -46,9 +46,11 @@ export default async function FilesPage({ searchParams }: { searchParams: Search
         {issues.length === 0 ? (
           <p className="py-8 text-muted">기록된 문제가 없습니다.</p>
         ) : (
-          <div className="relative overflow-x-auto">
+          <div role="region" tabIndex={0} aria-label={`${severity === "ERROR" ? "Error" : "Warning"} 목록`}
+            className="relative max-h-[30rem] overflow-auto overscroll-contain border-b border-line">
             <table className="w-full min-w-[820px] text-left">
-              <thead className="border-b border-ink text-sm text-muted">
+              {/* 고정된 머리글에서는 표의 테두리가 따라오지 않아 그림자로 선을 그린다. */}
+              <thead className="sticky top-0 z-10 bg-page text-sm text-muted shadow-[inset_0_-1px_0_var(--ink)]">
                 <tr>
                   <th scope="col" className="py-2">발생</th>
                   <th scope="col">코드</th>
@@ -59,7 +61,7 @@ export default async function FilesPage({ searchParams }: { searchParams: Search
               </thead>
               <tbody>
                 {issues.map((issue) => (
-                  <tr key={issue.id} className="border-b border-line align-top">
+                  <tr key={issue.id} className="border-b border-line align-top last:border-0">
                     <td className="py-3 pr-4 whitespace-nowrap tabular-nums">{issue.occurredAt}</td>
                     <td className="py-3 pr-4 whitespace-nowrap">{issue.code}</td>
                     <td className="py-3 pr-4 whitespace-nowrap">{issue.fileName}</td>
@@ -71,6 +73,7 @@ export default async function FilesPage({ searchParams }: { searchParams: Search
             </table>
           </div>
         )}
+        {count(severity) > ISSUE_LIMIT && <p className="text-sm text-muted">최근 {ISSUE_LIMIT}건만 보여줍니다.</p>}
       </section>
 
       <section>

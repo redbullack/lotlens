@@ -1,12 +1,25 @@
 import "server-only";
 import { query } from "./db";
 
+/** 거의 바뀌지 않는 기준정보를 5분 동안 기억한다. 조건을 바꿀 때 선택 버튼이 DB를 기다리지 않게 한다. */
+function remember<T>(load: () => Promise<T>) {
+  let saved: { value: Promise<T>; until: number } | null = null;
+  return () => {
+    if (!saved || saved.until < Date.now()) {
+      const entry = { value: load(), until: Date.now() + 5 * 60_000 };
+      entry.value.catch(() => { if (saved === entry) saved = null; }); // 실패는 기억하지 않는다.
+      saved = entry;
+    }
+    return saved.value;
+  };
+}
+
 export type Product = { code: string; name: string; target: number };
 
-export const getProducts = () =>
+export const getProducts = remember(() =>
   query<Product>(`
     SELECT product_code AS code, product_name AS name, target_yield AS target
-      FROM product ORDER BY product_code`);
+      FROM product ORDER BY product_code`));
 
 /** 최근 $1일의 일별 집계. 기준은 오늘이 아니라 데이터가 있는 마지막 날이다. $2는 제품이며 비우면 전체다. */
 const RECENT = `
@@ -158,8 +171,8 @@ export const getLots = (filter: { product: string | null; equip: string | null; 
     [filter.product, filter.equip, filter.keyword, LOT_PAGE_SIZE, (filter.page - 1) * LOT_PAGE_SIZE],
   );
 
-export const getEquipCodes = async () =>
-  (await query<{ code: string }>("SELECT equip_code AS code FROM equipment ORDER BY equip_code")).map((row) => row.code);
+export const getEquipCodes = remember(async () =>
+  (await query<{ code: string }>("SELECT equip_code AS code FROM equipment ORDER BY equip_code")).map((row) => row.code));
 
 export type LotDetail = {
   id: number; lotNo: string; product: string; productName: string; target: number;
@@ -232,6 +245,8 @@ export const getFileStatus = () =>
 export type IssueRow = {
   id: number; code: string; fileName: string; lineNo: number | null; message: string; notified: boolean; occurredAt: string;
 };
+export const ISSUE_LIMIT = 500;
+
 export const getIssues = (severity: "ERROR" | "WARNING") =>
   query<IssueRow>(
     `SELECT i.issue_id AS id, i.issue_code AS code, f.file_name AS "fileName", i.line_no AS "lineNo",
@@ -239,8 +254,8 @@ export const getIssues = (severity: "ERROR" | "WARNING") =>
        FROM file_issue i JOIN file_log f USING (file_id)
       WHERE i.severity = $1
       ORDER BY i.occurred_at DESC, i.issue_id DESC
-      LIMIT 100`,
-    [severity],
+      LIMIT $2`,
+    [severity, ISSUE_LIMIT],
   );
 
 export type RuleRow = { code: string; severity: string; notify: boolean; description: string; count: number };

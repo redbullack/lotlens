@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { Suspense } from "react";
 import { Choice } from "@/components/choice";
 import { Pagination } from "@/components/pagination";
+import { LoadingLabel, Skeleton } from "@/components/skeleton";
 import { first, hrefWith, signed, type SearchParams } from "@/lib/params";
 import { getEquipCodes, getLots, getProducts, LOT_PAGE_SIZE, type LotSort } from "@/lib/queries";
 
@@ -17,13 +19,8 @@ export default async function LotsPage({ searchParams }: { searchParams: SearchP
   const sort: LotSort = first(params.sort) === "low" ? "low" : "recent";
   const page = Math.min(Math.max(Math.trunc(Number(first(params.page))) || 1, 1), 10_000);
 
-  const lots = await getLots({ product, equip, keyword, sort, page });
-  const matched = lots[0]?.matched ?? 0;
-  const pages = Math.ceil(matched / LOT_PAGE_SIZE);
   const current = { product, equip, q: keyword, sort: sort === "low" ? "low" : null };
   const link = (change: Record<string, string | number | null>) => hrefWith("/lots", current, change);
-  if (lots.length === 0 && page > 1) redirect(link({})); // 데이터가 줄어 없어진 쪽이면 첫 쪽으로 보낸다.
-  const from = (page - 1) * LOT_PAGE_SIZE + 1;
 
   return (
     <div className="space-y-6">
@@ -54,52 +51,83 @@ export default async function LotsPage({ searchParams }: { searchParams: SearchP
         ]} />
       </div>
 
-      {lots.length === 0 ? (
-        <p className="py-12 text-muted">
-          조건에 맞는 로트가 없습니다.{" "}
-          <Link href="/lots" className="text-accent underline underline-offset-4">조건 지우기</Link>
-        </p>
-      ) : (
-        <div className="relative overflow-x-auto">
-          <table className="w-full min-w-[720px] text-left">
-            <thead className="border-b border-ink text-sm text-muted">
-              <tr>
-                <th scope="col" className="py-2">로트</th>
-                <th scope="col">제품</th>
-                <th scope="col">설비</th>
-                <th scope="col">검사 시각</th>
-                <th scope="col" className="text-right">검사 수량</th>
-                <th scope="col" className="text-right">수율</th>
-                <th scope="col" className="text-right">목표 대비</th>
-              </tr>
-            </thead>
-            <tbody className="tabular-nums">
-              {lots.map((lot) => (
-                <tr key={lot.id} className="border-b border-line hover:bg-panel">
-                  <th scope="row">
-                    <Link href={`/lots/${lot.id}`} className="block py-3 font-medium text-accent hover:underline">{lot.lotNo}</Link>
-                  </th>
-                  <td>{lot.product}</td>
-                  <td>{lot.equip}</td>
-                  <td>{lot.testedAt}</td>
-                  <td className="text-right">{lot.total.toLocaleString()}</td>
-                  <td className="text-right font-medium">{lot.yield.toFixed(2)}%</td>
-                  <td className={`text-right ${lot.gap < -2 ? "font-semibold text-low" : "text-muted"}`}>{signed(lot.gap)}%p</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
+      <Suspense key={link({ page })} fallback={<LotTableSkeleton />}>
+        <LotTable filter={{ product, equip, keyword, sort, page }} link={link} />
+      </Suspense>
+    </div>
+  );
+}
 
-      {lots.length > 0 && (
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <p className="text-sm text-muted tabular-nums">
-            전체 {matched.toLocaleString()}건 중 {from.toLocaleString()}–{(from + lots.length - 1).toLocaleString()}
-          </p>
-          <Pagination page={page} pages={pages} href={(target) => link({ page: target === 1 ? null : target })} />
+async function LotTable({ filter, link }: {
+  filter: Parameters<typeof getLots>[0]; link: (change: Record<string, string | number | null>) => string;
+}) {
+  const { page } = filter;
+  const lots = await getLots(filter);
+  if (lots.length === 0) {
+    if (page > 1) redirect(link({})); // 데이터가 줄어 없어진 쪽이면 첫 쪽으로 보낸다.
+    return (
+      <p className="py-12 text-muted">
+        조건에 맞는 로트가 없습니다.{" "}
+        <Link href="/lots" className="text-accent underline underline-offset-4">조건 지우기</Link>
+      </p>
+    );
+  }
+  const matched = lots[0].matched;
+  const pages = Math.ceil(matched / LOT_PAGE_SIZE);
+  const from = (page - 1) * LOT_PAGE_SIZE + 1;
+
+  return (
+    <div className="space-y-6">
+      <div className="relative overflow-x-auto">
+        <table className="w-full min-w-[720px] text-left">
+          <thead className="border-b border-ink text-sm text-muted">
+            <tr>
+              <th scope="col" className="py-2">로트</th>
+              <th scope="col">제품</th>
+              <th scope="col">설비</th>
+              <th scope="col">검사 시각</th>
+              <th scope="col" className="text-right">검사 수량</th>
+              <th scope="col" className="text-right">수율</th>
+              <th scope="col" className="text-right">목표 대비</th>
+            </tr>
+          </thead>
+          <tbody className="tabular-nums">
+            {lots.map((lot) => (
+              <tr key={lot.id} className="border-b border-line hover:bg-panel">
+                <th scope="row">
+                  <Link href={`/lots/${lot.id}`} className="block py-3 font-medium text-accent hover:underline">{lot.lotNo}</Link>
+                </th>
+                <td>{lot.product}</td>
+                <td>{lot.equip}</td>
+                <td>{lot.testedAt}</td>
+                <td className="text-right">{lot.total.toLocaleString()}</td>
+                <td className="text-right font-medium">{lot.yield.toFixed(2)}%</td>
+                <td className={`text-right ${lot.gap < -2 ? "font-semibold text-low" : "text-muted"}`}>{signed(lot.gap)}%p</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <p className="text-sm text-muted tabular-nums">
+          전체 {matched.toLocaleString()}건 중 {from.toLocaleString()}–{(from + lots.length - 1).toLocaleString()}
+        </p>
+        <Pagination page={page} pages={pages} href={(target) => link({ page: target === 1 ? null : target })} />
+      </div>
+    </div>
+  );
+}
+
+function LotTableSkeleton() {
+  return (
+    <div>
+      <LoadingLabel />
+      <Skeleton className="mb-3 h-6 w-full" />
+      {Array.from({ length: LOT_PAGE_SIZE }, (_, index) => (
+        <div key={index} className="flex h-[49px] items-center border-b border-line">
+          <Skeleton className="h-5 w-full" />
         </div>
-      )}
+      ))}
     </div>
   );
 }

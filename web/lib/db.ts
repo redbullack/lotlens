@@ -10,7 +10,9 @@ const store = globalThis as typeof globalThis & { lotlensPool?: pg.Pool };
 
 function getPool() {
   if (!store.lotlensPool) {
-    store.lotlensPool = new pg.Pool({ max: 5 }); // 접속 정보는 PGHOST 같은 표준 환경 변수에서 읽는다.
+    // 접속 정보는 PGHOST 같은 표준 환경 변수에서 읽는다.
+    // 먼 곳의 DB는 새로 연결할 때마다 TLS와 인증으로 여러 번 오가므로, 연결을 기본값(10초)보다 오래 남겨 둔다.
+    store.lotlensPool = new pg.Pool({ max: 6, idleTimeoutMillis: 4 * 60_000, keepAlive: true });
     store.lotlensPool.on("error", (error) => console.error("유휴 연결 오류", error));
   }
   return store.lotlensPool;
